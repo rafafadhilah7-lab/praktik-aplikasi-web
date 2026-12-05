@@ -1,6 +1,6 @@
 
 <!doctype html>
-<html lang="id" data-theme="light">
+<html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,16 +11,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-
-    <script>
-        (function () {
-            try {
-                if (localStorage.getItem('sipinjam-theme') === 'dark') {
-                    document.documentElement.setAttribute('data-theme', 'dark');
-                }
-            } catch (e) {}
-        })();
-    </script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -58,9 +48,20 @@
                 <div class="sidebar-section-label">Menu Utama</div>
 
                 <a href="{{ route('alat.beranda') }}"
-                   class="sidebar-link {{ request()->routeIs('alat.*') ? 'sidebar-link-active' : '' }}">
+                   class="sidebar-link {{ request()->routeIs('alat.beranda') ? 'sidebar-link-active' : '' }}">
                     <span class="sidebar-link-icon">
-                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                  d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                        </svg>
+                    </span>
+                    <span>Beranda</span>
+                </a>
+
+                <a href="{{ route('alat.hasil') }}"
+                   class="sidebar-link {{ request()->routeIs('alat.hasil', 'alat.detail', 'alat.pinjam') ? 'sidebar-link-active' : '' }}">
+                    <span class="sidebar-link-icon">
+                        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                                   d="M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4 9-4m-9 4v10"/>
                         </svg>
@@ -295,25 +296,6 @@
                 </div>
 
                 <div class="topbar-actions">
-
-                    <!-- THEME TOGGLE -->
-                    <button type="button"
-                            class="theme-toggle"
-                            id="themeToggle"
-                            data-theme-toggle
-                            aria-label="Ganti tema"
-                            title="Ganti Light/Dark Mode">
-                        <svg data-theme-icon="light" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <circle cx="12" cy="12" r="4"/>
-                            <path stroke-linecap="round" stroke-width="1.8"
-                                  d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3l1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3l1.42-1.42"/>
-                        </svg>
-
-                        <svg data-theme-icon="dark" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display:none">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                                  d="M20.5 15.5A8.5 8.5 0 018.5 3.5 8.5 8.5 0 1020.5 15.5z"/>
-                        </svg>
-                    </button>
 
                     @guest
                         <a href="{{ route('login') }}" class="btn btn-secondary btn-sm">

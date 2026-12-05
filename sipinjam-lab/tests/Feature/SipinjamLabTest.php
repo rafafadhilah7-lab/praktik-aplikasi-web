@@ -361,4 +361,281 @@ class SipinjamLabTest extends TestCase
         $response->assertSessionHasErrors('jumlah');
         $this->assertDatabaseCount('peminjaman', 0);
     }
+
+    /**
+     * 11. Guest dapat melihat katalog alat namun diarahkan ke login pada halaman privat & peminjaman.
+     */
+    public function test_guest_dapat_melihat_katalog_dan_diarahkan_login_pada_fitur_privat(): void
+    {
+        $alat = Alat::create([
+            'kode' => 'ALT-PUB',
+            'nama' => 'Multimeter Publik',
+            'kategori' => 'Elektronika',
+            'stok' => 4,
+            'lokasi' => 'Lab Elektronika',
+        ]);
+
+        $this->get(route('alat.beranda'))->assertStatus(200);
+        $this->get(route('alat.hasil'))->assertStatus(200);
+        $this->get(route('alat.detail', $alat->id))->assertStatus(200);
+
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
+        $this->get(route('peminjam.dashboard'))->assertRedirect(route('login'));
+        $this->get(route('admin.dashboard'))->assertRedirect(route('login'));
+        $this->get(route('laboran.dashboard'))->assertRedirect(route('login'));
+        $this->get(route('alat.pinjam', $alat->id))->assertRedirect(route('login'));
+        $this->post(route('alat.ajukan', $alat->id), [])->assertRedirect(route('login'));
+    }
+
+    /**
+     * 12. Registrasi tidak dapat memanipulasi role menjadi admin atau laboran.
+     */
+    public function test_registrasi_tidak_dapat_membuat_admin_atau_laboran(): void
+    {
+        $response = $this->post(route('register.post'), [
+            'name' => 'Hacker Role',
+            'nim' => '24051130111',
+            'email' => 'hacker@sipinjam.lab',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'role' => User::ROLE_ADMIN,
+        ]);
+
+        $response->assertRedirect(route('peminjam.dashboard'));
+        $this->assertDatabaseHas('users', [
+            'email' => 'hacker@sipinjam.lab',
+            'role' => User::ROLE_PEMINJAM,
+        ]);
+    }
+
+    /**
+     * 13. Peminjam tidak dapat mengakses route laboran (HTTP 403).
+     */
+    public function test_peminjam_tidak_dapat_mengakses_route_laboran(): void
+    {
+        $peminjam = User::factory()->create();
+        $this->actingAs($peminjam);
+
+        $this->get(route('laboran.dashboard'))->assertForbidden();
+        $this->get(route('peminjaman.index'))->assertForbidden();
+        $this->get(route('laporan.index'))->assertForbidden();
+        $this->get(route('aktivitas.index'))->assertForbidden();
+    }
+
+    /**
+     * 14. Peminjam hanya melihat riwayat miliknya dan tidak dapat mengakses/mengubah/membatalkan milik orang lain (anti-IDOR).
+     */
+    public function test_peminjam_hanya_melihat_riwayat_miliknya_dan_tidak_bisa_akses_milik_orang_lain(): void
+    {
+        $alat = Alat::create([
+            'kode' => 'ALT-IDOR',
+            'nama' => 'Mikroskop Uji',
+            'kategori' => 'Biologi',
+            'stok' => 5,
+            'lokasi' => 'Lab Biologi',
+        ]);
+
+        $peminjamA = User::factory()->create(['name' => 'Mahasiswa A', 'nim' => '24051130201']);
+        $peminjamB = User::factory()->create(['name' => 'Mahasiswa B', 'nim' => '24051130202']);
+
+        $pinjamB = Peminjaman::create([
+            'user_id' => $peminjamB->id,
+            'alat_id' => $alat->id,
+            'nama_peminjam' => $peminjamB->name,
+            'nim' => $peminjamB->nim,
+            'tanggal_pinjam' => Carbon::now()->addDays(1)->toDateString(),
+            'tanggal_selesai' => Carbon::now()->addDays(2)->toDateString(),
+            'durasi' => 2,
+            'jumlah' => 1,
+            'keperluan' => 'Praktikum Biologi B',
+            'status' => Peminjaman::STATUS_MENUNGGU,
+        ]);
+
+        $this->actingAs($peminjamA);
+
+        // Riwayat A tidak menampilkan transaksi B
+        $resRiwayat = $this->get(route('peminjam.riwayat'));
+        $resRiwayat->assertStatus(200);
+        $resRiwayat->assertDontSee('Praktikum Biologi B');
+
+        // A tidak dapat melihat detail, mengedit, mengupdate, atau membatalkan transaksi B
+        $this->get(route('peminjaman.detail', $pinjamB->id))->assertForbidden();
+        $this->get(route('peminjam.riwayat.edit', $pinjamB->id))->assertForbidden();
+        $this->put(route('peminjam.riwayat.update', $pinjamB->id), [
+            'tanggal_pinjam' => Carbon::now()->addDays(3)->toDateString(),
+            'durasi' => 1,
+            'jumlah' => 1,
+            'keperluan' => 'Coba ubah milik B',
+        ])->assertForbidden();
+        $this->patch(route('peminjam.riwayat.batalkan', $pinjamB->id))->assertForbidden();
+
+        $pinjamB->refresh();
+        $this->assertEquals(Peminjaman::STATUS_MENUNGGU, $pinjamB->status);
+    }
+
+    /**
+     * 15. Peminjam dapat mengedit dan membatalkan pengajuan miliknya yang masih menunggu.
+     */
+    public function test_peminjam_dapat_mengedit_dan_membatalkan_pengajuan_menunggu(): void
+    {
+        $alat = Alat::create([
+            'kode' => 'ALT-EDIT',
+            'nama' => 'Timbangan Analitik Uji',
+            'kategori' => 'Kimia',
+            'stok' => 5,
+            'lokasi' => 'Lab Kimia',
+        ]);
+
+        $peminjam = User::factory()->create(['nim' => '24051130301']);
+
+        $pinjam = Peminjaman::create([
+            'user_id' => $peminjam->id,
+            'alat_id' => $alat->id,
+            'nama_peminjam' => $peminjam->name,
+            'nim' => $peminjam->nim,
+            'tanggal_pinjam' => Carbon::now()->addDays(1)->toDateString(),
+            'tanggal_selesai' => Carbon::now()->addDays(2)->toDateString(),
+            'durasi' => 2,
+            'jumlah' => 1,
+            'keperluan' => 'Keperluan awal',
+            'status' => Peminjaman::STATUS_MENUNGGU,
+        ]);
+
+        $this->actingAs($peminjam);
+
+        $this->get(route('peminjam.riwayat.edit', $pinjam->id))->assertStatus(200);
+
+        $resUpdate = $this->put(route('peminjam.riwayat.update', $pinjam->id), [
+            'tanggal_pinjam' => Carbon::now()->addDays(2)->toDateString(),
+            'durasi' => 3,
+            'jumlah' => 2,
+            'keperluan' => 'Keperluan diperbarui',
+        ]);
+        $resUpdate->assertRedirect(route('peminjaman.detail', $pinjam->id));
+
+        $pinjam->refresh();
+        $this->assertEquals(2, $pinjam->jumlah);
+        $this->assertEquals(3, $pinjam->durasi);
+        $this->assertEquals('Keperluan diperbarui', $pinjam->keperluan);
+
+        // Batalkan pengajuan yang masih menunggu
+        $resBatal = $this->patch(route('peminjam.riwayat.batalkan', $pinjam->id));
+        $resBatal->assertRedirect(route('peminjam.riwayat'));
+
+        $pinjam->refresh();
+        $this->assertEquals(Peminjaman::STATUS_DIBATALKAN, $pinjam->status);
+    }
+
+    /**
+     * 16. Peminjam tidak dapat mengedit atau membatalkan pengajuan yang sudah disetujui.
+     */
+    public function test_peminjam_tidak_dapat_mengedit_atau_membatalkan_pengajuan_disetujui(): void
+    {
+        $alat = Alat::create([
+            'kode' => 'ALT-LOCK',
+            'nama' => 'Arduino Kit Uji',
+            'kategori' => 'Elektronika',
+            'stok' => 5,
+            'lokasi' => 'Lab Elektronika',
+        ]);
+
+        $peminjam = User::factory()->create(['nim' => '24051130302']);
+
+        $pinjam = Peminjaman::create([
+            'user_id' => $peminjam->id,
+            'alat_id' => $alat->id,
+            'nama_peminjam' => $peminjam->name,
+            'nim' => $peminjam->nim,
+            'tanggal_pinjam' => Carbon::now()->addDays(1)->toDateString(),
+            'tanggal_selesai' => Carbon::now()->addDays(2)->toDateString(),
+            'durasi' => 2,
+            'jumlah' => 1,
+            'keperluan' => 'Sudah disetujui',
+            'status' => Peminjaman::STATUS_DISETUJUI,
+        ]);
+
+        $this->actingAs($peminjam);
+
+        $this->get(route('peminjam.riwayat.edit', $pinjam->id))->assertForbidden();
+        $this->put(route('peminjam.riwayat.update', $pinjam->id), [
+            'tanggal_pinjam' => Carbon::now()->addDays(2)->toDateString(),
+            'durasi' => 2,
+            'jumlah' => 1,
+            'keperluan' => 'Coba edit setelah disetujui',
+        ])->assertForbidden();
+        $this->patch(route('peminjam.riwayat.batalkan', $pinjam->id))->assertForbidden();
+    }
+
+    /**
+     * 17. Laboran dapat menolak pengajuan dan peminjam tidak dapat memproses aksi petugas.
+     */
+    public function test_laboran_dapat_menolak_dan_peminjam_dilarang_memproses_aksi_petugas(): void
+    {
+        $alat = Alat::create([
+            'kode' => 'ALT-REV',
+            'nama' => 'Power Supply Uji',
+            'kategori' => 'Elektronika',
+            'stok' => 3,
+            'lokasi' => 'Lab Elektronika',
+        ]);
+
+        $peminjam = User::factory()->create(['nim' => '24051130401']);
+        $laboran = User::factory()->laboran()->create();
+
+        $pinjam = Peminjaman::create([
+            'user_id' => $peminjam->id,
+            'alat_id' => $alat->id,
+            'nama_peminjam' => $peminjam->name,
+            'nim' => $peminjam->nim,
+            'tanggal_pinjam' => Carbon::now()->addDays(1)->toDateString(),
+            'tanggal_selesai' => Carbon::now()->addDays(2)->toDateString(),
+            'durasi' => 2,
+            'jumlah' => 1,
+            'keperluan' => 'Uji otorisasi petugas',
+            'status' => Peminjaman::STATUS_MENUNGGU,
+        ]);
+
+        // Peminjam dilarang menyetujui, menolak, menyerahkan, atau mengembalikan
+        $this->actingAs($peminjam);
+        $this->post(route('peminjaman.setujui', $pinjam->id))->assertForbidden();
+        $this->post(route('peminjaman.tolak', $pinjam->id), ['alasan' => 'Ilegal'])->assertForbidden();
+        $this->post(route('peminjaman.serahkan', $pinjam->id))->assertForbidden();
+        $this->post(route('peminjaman.kembalikan', $pinjam->id))->assertForbidden();
+
+        // Laboran dapat menolak pengajuan
+        $this->actingAs($laboran);
+        $resTolak = $this->post(route('peminjaman.tolak', $pinjam->id), [
+            'alasan' => 'Alat sedang dalam kalibrasi.',
+        ]);
+        $resTolak->assertSessionHas('success');
+
+        $pinjam->refresh();
+        $this->assertEquals(Peminjaman::STATUS_DITOLAK, $pinjam->status);
+        $this->assertEquals('Alat sedang dalam kalibrasi.', $pinjam->catatan_petugas);
+    }
+
+    /**
+     * 18. Pengguna tidak dapat membaca notifikasi milik pengguna lain.
+     */
+    public function test_pengguna_tidak_dapat_membaca_notifikasi_milik_orang_lain(): void
+    {
+        $userA = User::factory()->create(['nim' => '24051130501']);
+        $userB = User::factory()->create(['nim' => '24051130502']);
+
+        $userB->notify(new \App\Notifications\PeminjamanStatusNotification(
+            null,
+            'Notifikasi B',
+            'Pesan rahasia B',
+            Peminjaman::STATUS_MENUNGGU,
+            route('peminjam.riwayat')
+        ));
+
+        $notifB = $userB->notifications()->firstOrFail();
+
+        $this->actingAs($userA);
+        $this->post(route('notifikasi.baca', $notifB->id))->assertNotFound();
+
+        $notifB->refresh();
+        $this->assertNull($notifB->read_at);
+    }
 }

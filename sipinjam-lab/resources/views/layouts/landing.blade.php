@@ -1,21 +1,11 @@
 <!doctype html>
-<html lang="id" data-theme="light">
+<html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>@yield('title', 'SIPINJAM-LAB') - Sistem Peminjaman Alat Laboratorium</title>
-
-    <script>
-        (function () {
-            try {
-                if (localStorage.getItem('sipinjam-theme') === 'dark') {
-                    document.documentElement.setAttribute('data-theme', 'dark');
-                }
-            } catch (e) {}
-        })();
-    </script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -41,30 +31,12 @@
             <nav class="landing-nav-links hidden md:flex items-center gap-1" aria-label="Navigasi utama">
                 <a href="{{ route('alat.beranda') }}" class="landing-nav-link {{ request()->routeIs('alat.beranda') ? 'is-active' : '' }}">Beranda</a>
                 <a href="{{ route('alat.hasil') }}" class="landing-nav-link {{ request()->routeIs('alat.hasil') ? 'is-active' : '' }}">Daftar Alat</a>
-                <a href="#prosedur" class="landing-nav-link">Prosedur</a>
-                <a href="#tentang" class="landing-nav-link">Tentang Kami</a>
+                <a href="{{ route('alat.beranda') }}#prosedur" class="landing-nav-link">Prosedur</a>
+                <a href="{{ route('alat.beranda') }}#tentang" class="landing-nav-link">Tentang Kami</a>
             </nav>
 
             <!-- Actions -->
             <div class="flex items-center gap-2">
-                <button type="button"
-                        class="theme-toggle"
-                        id="themeToggle"
-                        data-theme-toggle
-                        aria-label="Aktifkan Dark Mode"
-                        aria-pressed="false"
-                        title="Ganti Light/Dark Mode">
-                    <svg data-theme-icon="light" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="4"/>
-                        <path stroke-linecap="round" stroke-width="1.8"
-                              d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3l1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3l1.42-1.42"/>
-                    </svg>
-                    <svg data-theme-icon="dark" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display:none">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                              d="M20.5 15.5A8.5 8.5 0 018.5 3.5 8.5 8.5 0 1020.5 15.5z"/>
-                    </svg>
-                </button>
-
                 <div class="hidden md:flex items-center gap-2">
                     @guest
                         <a href="{{ route('login') }}" class="btn btn-secondary btn-sm">Masuk</a>
@@ -98,8 +70,8 @@
             <nav class="flex flex-col gap-1 py-2" aria-label="Navigasi mobile">
                 <a href="{{ route('alat.beranda') }}" class="landing-nav-link">Beranda</a>
                 <a href="{{ route('alat.hasil') }}" class="landing-nav-link">Daftar Alat</a>
-                <a href="#prosedur" class="landing-nav-link">Prosedur</a>
-                <a href="#tentang" class="landing-nav-link">Tentang Kami</a>
+                <a href="{{ route('alat.beranda') }}#prosedur" class="landing-nav-link">Prosedur</a>
+                <a href="{{ route('alat.beranda') }}#tentang" class="landing-nav-link">Tentang Kami</a>
             </nav>
             <div class="pt-3 mt-2 border-t divider-subtle flex flex-wrap gap-2">
                 @guest

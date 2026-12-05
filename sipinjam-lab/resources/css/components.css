@@ -716,9 +716,8 @@ textarea {
   gap: 0.65rem;
 }
 
-.sidebar-toggle,
-.theme-toggle {
-  display: inline-flex;
+.sidebar-toggle {
+  display: none;
   align-items: center;
   justify-content: center;
   width: 40px;
@@ -731,13 +730,8 @@ textarea {
   transition: background-color 0.2s ease;
 }
 
-.sidebar-toggle:hover,
-.theme-toggle:hover {
+.sidebar-toggle:hover {
   background: var(--color-surface-hover);
-}
-
-.sidebar-toggle {
-  display: none;
 }
 
 /* ---------- MAIN CONTENT ---------- */
