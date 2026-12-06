@@ -5,7 +5,6 @@ Admin, Laboran, dan Peminjam.
 
 - Kode aplikasi lengkap: folder `sipinjam-lab/` pada repository ini (branch `feature/ui-navy`).
 - Demo online (paket Free alwaysdata): https://sipinjam-lab-iqbal.alwaysdata.net
-- Panduan instalasi dan deployment: `sipinjam-lab/docs/PANDUAN_SIPINJAM_LAB.pdf`
 
 ## Struktur pengumpulan
 
