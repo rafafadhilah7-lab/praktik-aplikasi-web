@@ -104,13 +104,19 @@ Route::middleware(['auth', 'role:laboran,admin'])->group(function () {
 });
 
 // --------------------------------------------------------------------------
-// 6. Area Khusus Admin (Pengelolaan Alat, Pengguna & Konfigurasi Sistem)
+// --------------------------------------------------------------------------
+// 6. Area Pengelolaan Alat (Admin & Laboran)
+// --------------------------------------------------------------------------
+Route::middleware(['auth', 'role:admin,laboran'])->prefix('admin')->name('admin.')->group(function () {
+    // Manajemen Alat
+    Route::resource('alat', AlatManageController::class)->except(['show']);
+});
+
+// --------------------------------------------------------------------------
+// 7. Area Khusus Admin (Dashboard Admin, Pengguna & Role)
 // --------------------------------------------------------------------------
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
-
-    // Manajemen Alat
-    Route::resource('alat', AlatManageController::class)->except(['show']);
 
     // Manajemen Pengguna & Role
     Route::resource('users', UserManageController::class)->except(['show']);

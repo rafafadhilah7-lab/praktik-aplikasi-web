@@ -167,6 +167,17 @@
                             <span>Kelola Peminjaman</span>
                         </a>
 
+                        <a href="{{ route('admin.alat.index') }}"
+                           class="sidebar-link {{ request()->routeIs('admin.alat.*') ? 'sidebar-link-active' : '' }}">
+                            <span class="sidebar-link-icon">
+                                <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                          d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                                </svg>
+                            </span>
+                            <span>Kelola Alat</span>
+                        </a>
+
                         <a href="{{ route('laporan.index') }}"
                            class="sidebar-link {{ request()->routeIs('laporan.*') ? 'sidebar-link-active' : '' }}">
                             <span class="sidebar-link-icon">
